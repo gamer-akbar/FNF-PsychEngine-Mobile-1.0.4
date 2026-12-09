@@ -49,6 +49,7 @@ class NotesColorSubState extends MusicBeatSubstate
 
 	public function new() {
 		super();
+		addBackButton();
 		
 		#if DISCORD_ALLOWED
 		DiscordClient.changePresence("Note Colors Menu", null);

@@ -87,6 +87,7 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 		controls.isInSubstate = true;
 
 		super();
+		addBackButton();
 		
 		var bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		bg.alpha = 0.6;

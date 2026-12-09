@@ -97,6 +97,7 @@ class OptionsState extends MusicBeatState
 
 		addTouchPad('UP_DOWN', 'A_B_C');
 
+		addBackButton();
 		super.create();
 	}
 

@@ -32,6 +32,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		controls.isInSubstate = true;
 
 		super();
+		addBackButton();
 
 		if(title == null) title = 'Options';
 		if(rpcTitle == null) rpcTitle = 'Options Menu';

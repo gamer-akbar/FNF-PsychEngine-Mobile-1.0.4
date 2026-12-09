@@ -12,6 +12,7 @@ class LanguageSubState extends MusicBeatSubstate
 	public function new()
 	{
 		super();
+		addBackButton();
 
 		var bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 
