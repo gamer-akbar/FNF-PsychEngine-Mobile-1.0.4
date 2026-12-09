@@ -247,6 +247,7 @@ class MusicPlayer extends FlxGroup
 		active = visible = playingMusic;
 
 		instance.scoreBG.visible = instance.diffText.visible = instance.scoreText.visible = !playingMusic; //Hide Freeplay texts and boxes if playingMusic is true
+		instance.leftArrow.visible = instance.rightArrow.visible = (!playingMusic && Difficulty.list.length > 1);
 		songTxt.visible = timeTxt.visible = songBG.visible = playbackTxt.visible = playbackBG.visible = progressBar.visible = playingMusic; //Show Music Player texts and boxes if playingMusic is true
 
 		for (i in playbackSymbols)
@@ -259,11 +260,6 @@ class MusicPlayer extends FlxGroup
 
 		if (playingMusic)
 		{
-			final space:String = (instance.controls.mobileC) ? "X" : "SPACE";
-			final escape:String = (instance.controls.mobileC) ? "B" : "ESCAPE";
-			final reset:String = (instance.controls.mobileC) ? "C" : "R";
-
-			instance.bottomText.text = Language.getPhrase('musicplayer_tip', 'Press {1} to Pause / Press {2} to Exit / Press {3} to Reset the Song', [space, escape, reset]);
 			positionSong();
 			
 			progressBar.setRange(0, FlxG.sound.music.length);
@@ -278,7 +274,6 @@ class MusicPlayer extends FlxGroup
 			progressBar.setParent(null, "");
 			progressBar.numDivisions = 0;
 
-			instance.bottomText.text = instance.bottomString;
 			instance.positionHighscore();
 		}
 		progressBar.updateBar();
