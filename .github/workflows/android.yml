@@ -1,13 +1,51 @@
 name: Android Only
 on: workflow_dispatch
 
+env:
+  HAXE_VERSION: 4.3.6
+
 jobs:
   build:
-    uses: ./.github/workflows/build.yml
-    with:
-      name: Android
-      os: macos-15
-      buildArgs: "android -final -D officialBuild"
-      setupCommand: sh ./setup/unix.sh
-      artifactName: androidBuild
-      artifactPath: "export/release/android/bin/app/build/outputs/apk/release/*.apk"
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@master
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@main
+        with:
+          ndk-version: r27c
+          add-to-path: false
+
+      - name: Install Libraries
+        run: sh ./setup/unix.sh
+
+      - name: Configure Android
+        run: |
+          haxelib run lime config ANDROID_SDK $ANDROID_HOME
+          haxelib run lime config ANDROID_NDK_ROOT ${{ steps.setup-ndk.outputs.ndk-path }}
+          haxelib run lime config JAVA_HOME $JAVA_HOME
+          haxelib run lime config ANDROID_SETUP true
+
+      - name: Compile
+        run: haxelib run lime build android -final
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: androidBuild
+          path: export/release/android/bin/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
