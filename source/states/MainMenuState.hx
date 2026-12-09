@@ -92,7 +92,7 @@ class MainMenuState extends MusicBeatState
 
 		for (num => option in optionShit)
 		{
-			var item:FlxSprite = createMenuItem(option, 0, startY + (num * spacing), fit);
+			var item:FlxSprite = createMenuItem(option, 0, startY + (num * spacing), fit, visW * 0.94);
 			item.x = centerX - item.width / 2;
 		}
 
@@ -152,13 +152,20 @@ class MainMenuState extends MusicBeatState
 		spr.screenCenter();
 	}
 
-	function createMenuItem(name:String, x:Float, y:Float, scale:Float = 1):FlxSprite
+	function createMenuItem(name:String, x:Float, y:Float, scale:Float = 1, maxWidth:Float = 0):FlxSprite
 	{
 		var menuItem:FlxSprite = new FlxSprite(x, y);
 		menuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_$name');
 		menuItem.animation.addByPrefix('idle', '$name idle', 24, true);
 		menuItem.animation.addByPrefix('selected', '$name selected', 24, true);
 		menuItem.animation.play('idle');
+		if (maxWidth > 0)
+		{
+			// the 'selected' frame can be wider than 'idle' (e.g. Story Mode), so size by the widest one
+			var sel = menuItem.frames.getByName('$name selected0000');
+			var selW:Float = (sel != null) ? sel.sourceSize.x : menuItem.frameWidth;
+			scale = Math.min(scale, maxWidth / Math.max(selW, menuItem.frameWidth));
+		}
 		menuItem.scale.set(scale, scale);
 		menuItem.updateHitbox();
 		

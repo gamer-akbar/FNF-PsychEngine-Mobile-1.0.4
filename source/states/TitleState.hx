@@ -183,6 +183,21 @@ class TitleState extends MusicBeatState
 		titleText.animation.play('idle');
 		titleText.updateHitbox();
 
+		// Portrait layout: logo on top, gf in the middle, "press enter" near the bottom
+		logoBl.scale.set((FlxG.width * 0.94) / logoBl.frameWidth, (FlxG.width * 0.94) / logoBl.frameWidth);
+		logoBl.updateHitbox();
+		logoBl.screenCenter(X);
+		logoBl.y = FlxG.height * 0.06;
+
+		var gfScale:Float = Math.min((FlxG.width * 0.95) / gfDance.frameWidth, (FlxG.height * 0.40) / gfDance.frameHeight);
+		gfDance.scale.set(gfScale, gfScale);
+		gfDance.updateHitbox();
+		gfDance.screenCenter(X);
+		gfDance.y = logoBl.y + logoBl.height + (FlxG.height * 0.02);
+
+		titleText.screenCenter(X);
+		titleText.y = FlxG.height * 0.84;
+
 		blackScreen = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
 		blackScreen.scale.set(FlxG.width, FlxG.height);
 		blackScreen.updateHitbox();

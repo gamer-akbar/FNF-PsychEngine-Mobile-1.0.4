@@ -52,6 +52,27 @@ class FreeplayState extends MusicBeatState
 
 	var player:MusicPlayer;
 
+	// touch UI
+	var listTop:Float = 200;
+	var listBottom:Float = 0;
+	var listCenterY:Float = 0;
+	var backBtn:FlxSprite;
+	var backLabel:FlxText;
+	var leftArrow:FlxText;
+	var rightArrow:FlxText;
+	var bottomButtons:Array<FlxSprite> = [];
+	var touchAccept:Bool = false;
+	var touchBack:Bool = false;
+	var touchListen:Bool = false;
+	var touchModifiers:Bool = false;
+	var touchReset:Bool = false;
+	var dragging:Bool = false;
+	var dragMoved:Bool = false;
+	var dragAccum:Float = 0;
+	var lastTouchY:Float = 0;
+	var pressX:Float = 0;
+	var pressY:Float = 0;
+
 	override function create()
 	{
 		//Paths.clearStoredMemory();
@@ -109,18 +130,22 @@ class FreeplayState extends MusicBeatState
 		bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		add(bg);
-		bg.screenCenter();
+		CoolUtil.fitCover(bg);
+
+		listBottom = FlxG.height - 220;
+		listCenterY = ((listTop + listBottom) / 2) - 50;
 
 		grpSongs = new FlxTypedGroup<Alphabet>();
 		add(grpSongs);
 
 		for (i in 0...songs.length)
 		{
-			var songText:Alphabet = new Alphabet(90, 320, songs[i].songName, true);
+			var songText:Alphabet = new Alphabet(40, listCenterY, songs[i].songName, true);
+			songText.distancePerItem.x = 0; // straight vertical list
 			songText.targetY = i;
 			grpSongs.add(songText);
 
-			songText.scaleX = Math.min(1, 980 / songText.width);
+			songText.scaleX = Math.min(1, (FlxG.width - 40 - 190) / songText.width);
 			songText.snapToPosition();
 
 			Mods.currentModDirectory = songs[i].folder;
@@ -142,16 +167,24 @@ class FreeplayState extends MusicBeatState
 		}
 		WeekData.setDirectoryFromWeek();
 
-		scoreText = new FlxText(FlxG.width * 0.7, 5, 0, "", 32);
-		scoreText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, RIGHT);
+		scoreText = new FlxText(FlxG.width * 0.5, 58, 0, "", 28);
+		scoreText.setFormat(Paths.font("vcr.ttf"), 28, FlxColor.WHITE, RIGHT);
 
-		scoreBG = new FlxSprite(scoreText.x - 6, 0).makeGraphic(1, 66, 0xFF000000);
+		scoreBG = new FlxSprite(scoreText.x - 6, 46).makeGraphic(1, 118, 0xFF000000);
 		scoreBG.alpha = 0.6;
 		add(scoreBG);
 
-		diffText = new FlxText(scoreText.x, scoreText.y + 36, 0, "", 24);
+		diffText = new FlxText(scoreText.x, scoreText.y + 44, 0, "", 34);
 		diffText.font = scoreText.font;
 		add(diffText);
+
+		// tappable difficulty arrows (top right)
+		leftArrow = new FlxText(0, diffText.y - 4, 0, "<", 42);
+		leftArrow.font = scoreText.font;
+		add(leftArrow);
+		rightArrow = new FlxText(0, diffText.y - 4, 0, ">", 42);
+		rightArrow.font = scoreText.font;
+		add(rightArrow);
 
 		add(scoreText);
 
@@ -174,29 +207,37 @@ class FreeplayState extends MusicBeatState
 
 		curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
 
-		bottomBG = new FlxSprite(0, FlxG.height - 26).makeGraphic(FlxG.width, 26, 0xFF000000);
-		bottomBG.alpha = 0.6;
-		add(bottomBG);
+		// bottom touch buttons (replace the old on-screen A/B/C/X/Y/Z pad)
+		var labels:Array<String> = ['LISTEN', 'MODIFIERS', 'RESET'];
+		var btnW:Int = 200;
+		var btnGap:Int = 20;
+		var btnX:Float = (FlxG.width - ((btnW * 3) + (btnGap * 2))) / 2;
+		for (i in 0...labels.length)
+		{
+			var btn:FlxSprite = new FlxSprite(btnX + (i * (btnW + btnGap)), FlxG.height - 160).makeGraphic(btnW, 84, 0xFF000000);
+			btn.alpha = 0.6;
+			add(btn);
+			bottomButtons.push(btn);
 
-		final space:String = (controls.mobileC) ? "X" : "SPACE";
-		final control:String = (controls.mobileC) ? "C" : "CTRL";
-		final reset:String = (controls.mobileC) ? "Y" : "RESET";
-		
-		var leText:String = Language.getPhrase("freeplay_tip", "Press {1} to listen to the Song / Press {2} to open the Gameplay Changers Menu / Press {3} to Reset your Score and Accuracy.", [space, control, reset]);
-		bottomString = leText;
-		var size:Int = 16;
-		bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, leText, size);
-		bottomText.setFormat(Paths.font("vcr.ttf"), size, FlxColor.WHITE, CENTER);
-		bottomText.scrollFactor.set();
-		add(bottomText);
-		
+			var label:FlxText = new FlxText(btn.x, btn.y + 27, btnW, labels[i], 26);
+			label.setFormat(Paths.font("vcr.ttf"), 26, FlxColor.WHITE, CENTER);
+			add(label);
+		}
+
+		// back button (top left)
+		backBtn = new FlxSprite(20, 58).makeGraphic(100, 100, FlxColor.TRANSPARENT, true);
+		flixel.util.FlxSpriteUtil.drawCircle(backBtn, 50, 50, 46, 0xAA000000);
+		add(backBtn);
+		backLabel = new FlxText(backBtn.x, backBtn.y + 22, 100, "B", 52);
+		backLabel.setFormat(Paths.font("vcr.ttf"), 52, FlxColor.WHITE, CENTER);
+		add(backLabel);
+
 		player = new MusicPlayer(this);
 		add(player);
 		
 		changeSelection();
 		updateTexts();
 
-		addTouchPad('LEFT_FULL', 'A_B_C_X_Y_Z');
 		super.create();
 	}
 
@@ -205,8 +246,6 @@ class FreeplayState extends MusicBeatState
 		changeSelection(0, false);
 		persistentUpdate = true;
 		super.closeSubState();
-		removeTouchPad();
-		addTouchPad('LEFT_FULL', 'A_B_C_X_Y_Z');
 	}
 
 	public function addSong(songName:String, weekNum:Int, songCharacter:String, color:Int)
@@ -249,8 +288,10 @@ class FreeplayState extends MusicBeatState
 		while(ratingSplit[1].length < 2) //Less than 2 decimals in it, add decimals then
 			ratingSplit[1] += '0';
 
+		handleTouch();
+
 		var shiftMult:Int = 1;
-		if((FlxG.keys.pressed.SHIFT || touchPad.buttonZ.pressed) && !player.playingMusic) shiftMult = 3;
+		if(FlxG.keys.pressed.SHIFT && !player.playingMusic) shiftMult = 3;
 
 		if (!player.playingMusic)
 		{
@@ -311,7 +352,7 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 
-		if (controls.BACK)
+		if (controls.BACK || touchBack)
 		{
 			if (player.playingMusic)
 			{
@@ -334,13 +375,12 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 
-		if((FlxG.keys.justPressed.CONTROL || touchPad.buttonC.justPressed) && !player.playingMusic)
+		if((FlxG.keys.justPressed.CONTROL || touchModifiers) && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			openSubState(new GameplayChangersSubstate());
-			removeTouchPad();
 		}
-		else if(FlxG.keys.justPressed.SPACE || touchPad.buttonX.justPressed)
+		else if(FlxG.keys.justPressed.SPACE || touchListen)
 		{
 			if(instPlaying != curSelected && !player.playingMusic)
 			{
@@ -415,7 +455,7 @@ class FreeplayState extends MusicBeatState
 				player.pauseOrResume(!player.playing);
 			}
 		}
-		else if (controls.ACCEPT && !player.playingMusic)
+		else if ((controls.ACCEPT || touchAccept) && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			var songLowercase:String = Paths.formatToSongPath(songs[curSelected].songName);
@@ -464,11 +504,10 @@ class FreeplayState extends MusicBeatState
 			DiscordClient.loadModRPC();
 			#end
 		}
-		else if((controls.RESET || touchPad.buttonY.justPressed) && !player.playingMusic)
+		else if((controls.RESET || touchReset) && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter));
-			removeTouchPad();
 			FlxG.sound.play(Paths.sound('scrollMenu'));
 		}
 
@@ -476,6 +515,101 @@ class FreeplayState extends MusicBeatState
 		super.update(elapsed);
 	}
 	
+	// ---- touch controls: drag/tap the list, tap arrows, back and bottom buttons ----
+	function hitSprite(spr:FlxSprite, x:Float, y:Float, pad:Float = 0):Bool
+	{
+		return (spr != null && x >= spr.x - pad && x <= spr.x + spr.width + pad && y >= spr.y - pad && y <= spr.y + spr.height + pad);
+	}
+
+	function handleTouch():Void
+	{
+		touchAccept = touchBack = touchListen = touchModifiers = touchReset = false;
+
+		var touch = TouchUtil.touch;
+		if (touch == null) return;
+
+		if (TouchUtil.justPressed)
+		{
+			dragging = true;
+			dragMoved = false;
+			dragAccum = 0;
+			pressX = touch.x;
+			pressY = touch.y;
+			lastTouchY = touch.y;
+		}
+		else if (TouchUtil.pressed && dragging)
+		{
+			if (Math.abs(touch.y - pressY) > 24) dragMoved = true;
+
+			if (dragMoved && !player.playingMusic && songs.length > 1 && pressY > listTop - 60 && pressY < listBottom)
+			{
+				// dragging the finger up moves to the next songs, down to the previous ones
+				dragAccum += touch.y - lastTouchY;
+				while (Math.abs(dragAccum) >= 80)
+				{
+					changeSelection(dragAccum > 0 ? -1 : 1);
+					dragAccum += (dragAccum > 0) ? -80 : 80;
+				}
+			}
+			lastTouchY = touch.y;
+		}
+		else if (TouchUtil.justReleased && dragging)
+		{
+			dragging = false;
+			if (!dragMoved) handleTap(pressX, pressY);
+		}
+	}
+
+	function handleTap(x:Float, y:Float):Void
+	{
+		if (hitSprite(backBtn, x, y, 20))
+		{
+			touchBack = true;
+			return;
+		}
+
+		if (hitSprite(bottomButtons[0], x, y)) { touchListen = true; return; }
+		if (hitSprite(bottomButtons[1], x, y)) { touchModifiers = true; return; }
+		if (hitSprite(bottomButtons[2], x, y)) { touchReset = true; return; }
+
+		if (player.playingMusic) return;
+
+		if (leftArrow.visible && hitSprite(leftArrow, x, y, 30))
+		{
+			changeDiff(-1);
+			_updateSongLastDifficulty();
+			FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
+			return;
+		}
+		if (rightArrow.visible && hitSprite(rightArrow, x, y, 30))
+		{
+			changeDiff(1);
+			_updateSongLastDifficulty();
+			FlxG.sound.play(Paths.sound('scrollMenu'), 0.4);
+			return;
+		}
+
+		// tapping a row: first tap selects it, tapping the selected one opens it
+		if (y > listTop - 40 && y < listBottom)
+		{
+			for (i in _lastVisibles)
+			{
+				var item:Alphabet = grpSongs.members[i];
+				if (!item.visible) continue;
+				if (Math.abs(y - (item.y + (item.height / 2))) < 72)
+				{
+					if (i == curSelected) touchAccept = true;
+					else
+					{
+						curSelected = i;
+						changeSelection(0);
+					}
+					return;
+				}
+			}
+		}
+	}
+
 	function getVocalFromCharacter(char:String)
 	{
 		try
@@ -513,10 +647,8 @@ class FreeplayState extends MusicBeatState
 
 		lastDifficultyName = Difficulty.getString(curDifficulty, false);
 		var displayDiff:String = Difficulty.getString(curDifficulty);
-		if (Difficulty.list.length > 1)
-			diffText.text = '< ' + displayDiff.toUpperCase() + ' >';
-		else
-			diffText.text = displayDiff.toUpperCase();
+		diffText.text = displayDiff.toUpperCase();
+		leftArrow.visible = rightArrow.visible = (Difficulty.list.length > 1);
 
 		positionHighscore();
 		missingText.visible = false;
@@ -581,6 +713,8 @@ class FreeplayState extends MusicBeatState
 		scoreBG.x = FlxG.width - (scoreBG.scale.x / 2);
 		diffText.x = Std.int(scoreBG.x + (scoreBG.width / 2));
 		diffText.x -= diffText.width / 2;
+		leftArrow.x = diffText.x - leftArrow.width - 18;
+		rightArrow.x = diffText.x + diffText.width + 18;
 	}
 
 	var _drawDistance:Int = 4;
@@ -600,12 +734,15 @@ class FreeplayState extends MusicBeatState
 		for (i in min...max)
 		{
 			var item:Alphabet = grpSongs.members[i];
-			item.visible = item.active = true;
 			item.x = ((item.targetY - lerpSelected) * item.distancePerItem.x) + item.startPosition.x;
 			item.y = ((item.targetY - lerpSelected) * 1.3 * item.distancePerItem.y) + item.startPosition.y;
 
+			// only show the rows that fit between the header and the bottom buttons
+			var inRegion:Bool = (item.y > listTop - 60 && item.y < listBottom);
+			item.visible = item.active = inRegion;
+
 			var icon:HealthIcon = iconArray[i];
-			icon.visible = icon.active = true;
+			icon.visible = icon.active = inRegion;
 			_lastVisibles.push(i);
 		}
 	}
