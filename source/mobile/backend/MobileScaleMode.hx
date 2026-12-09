@@ -40,21 +40,11 @@ class MobileScaleMode extends BaseScaleMode
 		}
 		else
 		{
-			var ratio:Float = FlxG.width / FlxG.height;
-			var realRatio:Float = Width / Height;
-
-			var scaleY:Bool = realRatio < ratio;
-
-			if (scaleY)
-			{
-				gameSize.x = Width;
-				gameSize.y = Math.floor(gameSize.x / ratio);
-			}
-			else
-			{
-				gameSize.y = Height;
-				gameSize.x = Math.floor(gameSize.y * ratio);
-			}
+			// "Cover" zoom: keep the aspect ratio (no stretching) and zoom in until the game fills the
+			// whole screen. The parts that don't fit are cropped equally on both sides.
+			var zoom:Float = Math.max(Width / FlxG.width, Height / FlxG.height);
+			gameSize.x = Math.ceil(FlxG.width * zoom);
+			gameSize.y = Math.ceil(FlxG.height * zoom);
 		}
 	}
 
