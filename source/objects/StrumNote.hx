@@ -76,7 +76,7 @@ class StrumNote extends FlxSprite
 			loadGraphic(Paths.image('pixelUI/' + texture), true, Math.floor(width), Math.floor(height));
 
 			antialiasing = false;
-			setGraphicSize(Std.int(width * PlayState.daPixelZoom));
+			setGraphicSize(Std.int(width * PlayState.daPixelZoom * Note.scaleMult));
 
 			animation.add('green', [6]);
 			animation.add('red', [7]);
@@ -111,7 +111,7 @@ class StrumNote extends FlxSprite
 			animation.addByPrefix('red', 'arrowRIGHT');
 
 			antialiasing = ClientPrefs.data.antialiasing;
-			setGraphicSize(Std.int(width * 0.7));
+			setGraphicSize(Std.int(width * 0.7 * Note.scaleMult));
 
 			switch (Math.abs(noteData) % 4)
 			{
@@ -143,9 +143,8 @@ class StrumNote extends FlxSprite
 
 	public function playerPosition()
 	{
-		x += Note.swagWidth * noteData;
-		x += 50;
-		x += ((FlxG.width / 2) * player);
+		// portrait: 4 lanes spread across the full screen width (opponent strums sit hidden in the same spot)
+		x = ((FlxG.width - (Note.swagWidth * 4)) / 2) + (Note.swagWidth * noteData);
 	}
 
 	override function update(elapsed:Float) {
