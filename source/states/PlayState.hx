@@ -216,6 +216,7 @@ class PlayState extends MusicBeatState
 	public var songMisses:Int = 0;
 	public var scoreTxt:FlxText;
 	var timeTxt:FlxText;
+	var pauseBtn:FlxSprite;
 	var scoreTxtTween:FlxTween;
 
 	public static var campaignScore:Int = 0;
@@ -307,6 +308,13 @@ class PlayState extends MusicBeatState
 		if(FlxG.sound.music != null)
 			FlxG.sound.music.stop();
 
+		// Portrait HUD: player-only lanes across the full width, downscroll, opponent strums hidden
+		ClientPrefs.data.downScroll = true;
+		ClientPrefs.data.middleScroll = false;
+		ClientPrefs.data.opponentStrums = false;
+		Note.swagWidth = FlxG.width / 4;
+		Note.scaleMult = Note.swagWidth / (160 * 0.7);
+
 		// Gameplay settings
 		healthGain = ClientPrefs.getGameplaySetting('healthgain');
 		healthLoss = ClientPrefs.getGameplaySetting('healthloss');
@@ -355,7 +363,7 @@ class PlayState extends MusicBeatState
 		curStage = SONG.stage;
 
 		var stageData:StageFile = StageData.getStageFile(curStage);
-		defaultCamZoom = stageData.defaultZoom;
+		defaultCamZoom = stageData.defaultZoom * Math.max(1, FlxG.height / 1100); // taller screen -> zoom in so the stage fills it
 
 		stageUI = "normal";
 		if (stageData.stageUI != null && stageData.stageUI.trim().length > 0)
@@ -543,7 +551,7 @@ class PlayState extends MusicBeatState
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
 		moveCameraSection();
 
-		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', function() return health, 0, 2);
+		healthBar = new Bar(0, 215, 'healthBar', function() return health, 0, 2);
 		healthBar.screenCenter(X);
 		healthBar.leftToRight = false;
 		healthBar.scrollFactor.set();
@@ -553,32 +561,48 @@ class PlayState extends MusicBeatState
 		uiGroup.add(healthBar);
 
 		iconP1 = new HealthIcon(boyfriend.healthIcon, true);
-		iconP1.y = healthBar.y - 75;
+		iconP1.y = healthBar.y - 65;
 		iconP1.visible = !ClientPrefs.data.hideHud;
 		iconP1.alpha = ClientPrefs.data.healthBarAlpha;
 		uiGroup.add(iconP1);
 
 		iconP2 = new HealthIcon(dad.healthIcon, false);
-		iconP2.y = healthBar.y - 75;
+		iconP2.y = healthBar.y - 65;
 		iconP2.visible = !ClientPrefs.data.hideHud;
 		iconP2.alpha = ClientPrefs.data.healthBarAlpha;
 		uiGroup.add(iconP2);
 
-		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 20);
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		scoreTxt = new FlxText(0, 34, FlxG.width, "", 24);
+		scoreTxt.setFormat(Paths.font("vcr.ttf"), 24, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		scoreTxt.scrollFactor.set();
 		scoreTxt.borderSize = 1.25;
 		scoreTxt.visible = !ClientPrefs.data.hideHud;
 		uiGroup.add(scoreTxt);
 
-		botplayTxt = new FlxText(400, healthBar.y - 90, FlxG.width - 800, Language.getPhrase("Botplay").toUpperCase(), 32);
+		botplayTxt = new FlxText(0, healthBar.y - 90, FlxG.width, Language.getPhrase("Botplay").toUpperCase(), 32);
 		botplayTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		botplayTxt.scrollFactor.set();
 		botplayTxt.borderSize = 1.25;
 		botplayTxt.visible = cpuControlled;
 		uiGroup.add(botplayTxt);
-		if(ClientPrefs.data.downScroll)
-			botplayTxt.y = healthBar.y + 70;
+		botplayTxt.y = healthBar.y + 70;
+
+		// time text: small, right-aligned under the health bar (the time bar itself is hidden)
+		timeBar.visible = false;
+		timeTxt.size = 22;
+		timeTxt.alignment = RIGHT;
+		timeTxt.fieldWidth = 400;
+		timeTxt.borderSize = 1.5;
+		timeTxt.x = healthBar.x + healthBar.width - 400;
+		timeTxt.y = healthBar.y + 30;
+
+		// touch pause button (top right)
+		pauseBtn = new FlxSprite(FlxG.width - 120, 20).makeGraphic(110, 110, FlxColor.TRANSPARENT, true);
+		flixel.util.FlxSpriteUtil.drawRect(pauseBtn, 30, 25, 16, 60, FlxColor.WHITE);
+		flixel.util.FlxSpriteUtil.drawRect(pauseBtn, 64, 25, 16, 60, FlxColor.WHITE);
+		pauseBtn.scrollFactor.set();
+		pauseBtn.visible = !ClientPrefs.data.hideHud;
+		uiGroup.add(pauseBtn);
 
 		uiGroup.cameras = [camHUD];
 		noteGroup.cameras = [camHUD];
@@ -1176,17 +1200,12 @@ class PlayState extends MusicBeatState
 
 	public dynamic function updateScoreText()
 	{
-		var str:String = Language.getPhrase('rating_$ratingName', ratingName);
-		if(totalPlayed != 0)
-		{
-			var percent:Float = CoolUtil.floorDecimal(ratingPercent * 100, 2);
-			str += ' (${percent}%) - ' + Language.getPhrase(ratingFC);
-		}
-
-		var tempScore:String;
-		if(!instakillOnMiss) tempScore = Language.getPhrase('score_text', 'Score: {1} | Misses: {2} | Rating: {3}', [songScore, songMisses, str]);
-		else tempScore = Language.getPhrase('score_text_instakill', 'Score: {1} | Rating: {2}', [songScore, str]);
-		scoreTxt.text = tempScore;
+		// portrait HUD: 3 centered lines above the health bar
+		var percent:Float = (totalPlayed != 0) ? CoolUtil.floorDecimal(ratingPercent * 100, 2) : 100;
+		var line1:String = SONG.song + ' | Speed:x' + CoolUtil.floorDecimal(songSpeed, 2);
+		var line2:String = (!instakillOnMiss) ? 'Score:$songScore | Misses:$songMisses' : 'Score:$songScore';
+		var line3:String = 'Accuracy:$percent% | Rating:$ratingName';
+		scoreTxt.text = line1 + '\n' + line2 + '\n' + line3;
 	}
 
 	public dynamic function fullComboFunction()
@@ -1560,7 +1579,7 @@ class PlayState extends MusicBeatState
 	private function generateStaticArrows(player:Int):Void
 	{
 		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
-		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - Note.swagWidth - 260) : 50;
 		for (i in 0...4)
 		{
 			// FlxG.log.add(i);
@@ -1734,7 +1753,8 @@ class PlayState extends MusicBeatState
 			botplayTxt.alpha = 1 - Math.sin((Math.PI * botplaySine) / 180);
 		}
 
-		if (controls.PAUSE #if android || FlxG.android.justReleased.BACK #end && startedCountdown && canPause)
+		var pauseTapped:Bool = pauseBtn != null && pauseBtn.visible && TouchUtil.justPressed && TouchUtil.overlaps(pauseBtn, camHUD);
+		if ((controls.PAUSE || pauseTapped #if android || FlxG.android.justReleased.BACK #end) && startedCountdown && canPause)
 		{
 			var ret:Dynamic = callOnScripts('onPause', null, true);
 			if(ret != LuaUtils.Function_Stop) {
@@ -3210,6 +3230,8 @@ class PlayState extends MusicBeatState
 	}
 
 	override function destroy() {
+		Note.swagWidth = 160 * 0.7;
+		Note.scaleMult = 1;
 		if (psychlua.CustomSubstate.instance != null)
 		{
 			closeSubState();
