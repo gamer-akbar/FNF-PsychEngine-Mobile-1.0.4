@@ -190,6 +190,7 @@ class StoryMenuState extends MusicBeatState
 
 		addTouchPad('LEFT_FULL', 'A_B_X_Y');
 
+		addBackButton();
 		super.create();
 	}
 

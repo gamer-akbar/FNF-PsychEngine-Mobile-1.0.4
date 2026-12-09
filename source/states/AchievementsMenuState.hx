@@ -126,6 +126,7 @@ class AchievementsMenuState extends MusicBeatState
 
 		addTouchPad('LEFT_FULL', 'B_C');
 
+		addBackButton();
 		super.create();
 		
 		FlxG.camera.follow(camFollow, null, 0.15);

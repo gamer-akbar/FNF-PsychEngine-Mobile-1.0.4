@@ -322,6 +322,7 @@ class ModsMenuState extends MusicBeatState
 		touchPad.y -= 215; // so that you can press the buttons.
 		if (controls.mobileC)
 			touchPad.alpha = 0.3;
+		addBackButton();
 		super.create();
 	}
 	

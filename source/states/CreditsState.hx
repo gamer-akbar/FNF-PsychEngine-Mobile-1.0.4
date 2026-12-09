@@ -136,6 +136,7 @@ class CreditsState extends MusicBeatState
 
 		addTouchPad('UP_DOWN', 'A_B');
 
+		addBackButton();
 		super.create();
 	}
 

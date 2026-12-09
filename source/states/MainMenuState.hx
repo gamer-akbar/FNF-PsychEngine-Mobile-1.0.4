@@ -39,6 +39,7 @@ class MainMenuState extends MusicBeatState
 	override function create()
 	{
 		super.create();
+		addBackButton();
 
 		#if MODS_ALLOWED
 		Mods.pushGlobalMods();

@@ -467,13 +467,25 @@ class TitleState extends MusicBeatState
 		super.update(elapsed);
 	}
 
+	// shrink intro lines that are wider than the screen, then center them
+	function fitIntroText(text:Alphabet):Void
+	{
+		var maxWidth:Float = FlxG.width * 0.94;
+		if (text.width > maxWidth)
+		{
+			var s:Float = maxWidth / text.width;
+			text.setScale(text.scaleX * s, text.scaleY * s);
+		}
+		text.screenCenter(X);
+	}
+
 	function createCoolText(textArray:Array<String>, ?offset:Float = 0)
 	{
 		for (i in 0...textArray.length)
 		{
 			var money:Alphabet = new Alphabet(0, 0, textArray[i], true);
-			money.screenCenter(X);
-			money.y += (i * 60) + 200 + offset;
+			fitIntroText(money);
+			money.y += (i * 60) + ((FlxG.height / 2) - 160) + offset;
 			if(credGroup != null && textGroup != null)
 			{
 				credGroup.add(money);
@@ -486,8 +498,8 @@ class TitleState extends MusicBeatState
 	{
 		if(textGroup != null && credGroup != null) {
 			var coolText:Alphabet = new Alphabet(0, 0, text, true);
-			coolText.screenCenter(X);
-			coolText.y += (textGroup.length * 60) + 200 + offset;
+			fitIntroText(coolText);
+			coolText.y += (textGroup.length * 60) + ((FlxG.height / 2) - 160) + offset;
 			credGroup.add(coolText);
 			textGroup.add(coolText);
 		}
