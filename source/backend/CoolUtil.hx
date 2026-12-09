@@ -34,6 +34,15 @@ class CoolUtil
 		}
 		return version;
 	}
+	/** Scales a background so it covers the whole screen (keeps aspect ratio) and centers it. */
+	public static function fitCover(spr:flixel.FlxSprite):Void
+	{
+		var scale:Float = Math.max(FlxG.width / spr.frameWidth, FlxG.height / spr.frameHeight);
+		spr.scale.set(scale, scale);
+		spr.updateHitbox();
+		spr.screenCenter();
+	}
+
 	inline public static function quantize(f:Float, snap:Float){
 		// changed so this actually works lol
 		var m:Float = Math.fround(f * snap);
