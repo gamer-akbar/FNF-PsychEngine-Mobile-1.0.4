@@ -17,7 +17,6 @@ class MainMenuState extends MusicBeatState
 	public static var psychEngineVersion:String = '1.0.4'; // This is also used for Discord RPC
 	public static var curSelected:Int = 0;
 	public static var curColumn:MainMenuColumn = CENTER;
-	var allowMouse:Bool = true; //Turn this off to block mouse movement in menus
 
 	var menuItems:FlxTypedGroup<FlxSprite>;
 	var leftItem:FlxSprite;
@@ -35,7 +34,6 @@ class MainMenuState extends MusicBeatState
 	var rightOption:String = 'options';
 
 	var magenta:FlxSprite;
-	var camFollow:FlxObject;
 
 	static var showOutdatedWarning:Bool = true;
 	override function create()
@@ -54,24 +52,16 @@ class MainMenuState extends MusicBeatState
 
 		persistentUpdate = persistentDraw = true;
 
-		var yScroll:Float = 0.25;
-		var bg:FlxSprite = new FlxSprite(-80).loadGraphic(Paths.image('menuBG'));
+		var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image('menuBG'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
-		bg.scrollFactor.set(0, yScroll);
-		bg.setGraphicSize(Std.int(bg.width * 1.175));
-		bg.updateHitbox();
-		bg.screenCenter();
+		bg.scrollFactor.set();
+		fitToScreen(bg);
 		add(bg);
 
-		camFollow = new FlxObject(0, 0, 1, 1);
-		add(camFollow);
-
-		magenta = new FlxSprite(-80).loadGraphic(Paths.image('menuDesat'));
+		magenta = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		magenta.antialiasing = ClientPrefs.data.antialiasing;
-		magenta.scrollFactor.set(0, yScroll);
-		magenta.setGraphicSize(Std.int(magenta.width * 1.175));
-		magenta.updateHitbox();
-		magenta.screenCenter();
+		magenta.scrollFactor.set();
+		fitToScreen(magenta);
 		magenta.visible = false;
 		magenta.color = 0xFFfd719b;
 		add(magenta);
@@ -79,28 +69,56 @@ class MainMenuState extends MusicBeatState
 		menuItems = new FlxTypedGroup<FlxSprite>();
 		add(menuItems);
 
+		// Visible area of the screen in game coordinates. The scale mode zooms the game to cover the
+		// whole screen, so on screens taller/narrower than 9:16 the edges get cropped. Everything is
+		// laid out inside this visible area and centered on the screen.
+		var screenRatio:Float = FlxG.stage.stageWidth / FlxG.stage.stageHeight;
+		var visW:Float = Math.min(FlxG.width, FlxG.height * screenRatio);
+		var visH:Float = Math.min(FlxG.height, FlxG.width / screenRatio);
+		var visLeft:Float = (FlxG.width - visW) / 2;
+		var visTop:Float = (FlxG.height - visH) / 2;
+
+		// shrink the menu a bit if the visible area is too small for it
+		var fit:Float = Math.min(1, Math.min((visW * 0.92) / 615, visH / 1050));
+		var spacing:Float = 165 * fit;
+		var itemH:Float = 122 * fit;
+		var iconH:Float = 190 * fit;
+		var gap:Float = 70 * fit; // space between the main items and the icon row
+
+		// one centered column: main items on top, achievements + options row at the bottom
+		var stackH:Float = ((optionShit.length - 1) * spacing) + itemH + gap + iconH;
+		var startY:Float = visTop + (visH - stackH) / 2;
+		var centerX:Float = FlxG.width / 2;
+
 		for (num => option in optionShit)
 		{
-			var item:FlxSprite = createMenuItem(option, 0, (num * 140) + 90);
-			item.y += (4 - optionShit.length) * 70; // Offsets for when you have anything other than 4 items
-			item.screenCenter(X);
+			var item:FlxSprite = createMenuItem(option, 0, startY + (num * spacing), fit);
+			item.x = centerX - item.width / 2;
 		}
 
+		var iconY:Float = startY + ((optionShit.length - 1) * spacing) + itemH + gap;
+		var iconGap:Float = 60 * fit;
 		if (leftOption != null)
-			leftItem = createMenuItem(leftOption, 60, 490);
+			leftItem = createMenuItem(leftOption, 0, iconY, fit);
 		if (rightOption != null)
+			rightItem = createMenuItem(rightOption, 0, iconY, fit);
+		if (leftItem != null && rightItem != null)
 		{
-			rightItem = createMenuItem(rightOption, FlxG.width - 60, 490);
-			rightItem.x -= rightItem.width;
+			leftItem.x = centerX - iconGap / 2 - leftItem.width;
+			rightItem.x = centerX + iconGap / 2;
 		}
+		else if (leftItem != null)
+			leftItem.x = centerX - leftItem.width / 2;
+		else if (rightItem != null)
+			rightItem.x = centerX - rightItem.width / 2;
 
-		var psychVer:FlxText = new FlxText(12, FlxG.height - 44, 0, "Psych Engine v" + psychEngineVersion, 12);
+		var psychVer:FlxText = new FlxText(0, visTop + visH - 60, FlxG.width, "Psych Engine v" + psychEngineVersion, 12);
 		psychVer.scrollFactor.set();
-		psychVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		psychVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(psychVer);
-		var fnfVer:FlxText = new FlxText(12, FlxG.height - 24, 0, "Friday Night Funkin' v" + Application.current.meta.get('version'), 12);
+		var fnfVer:FlxText = new FlxText(0, visTop + visH - 36, FlxG.width, "Friday Night Funkin' v" + Application.current.meta.get('version'), 12);
 		fnfVer.scrollFactor.set();
-		fnfVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		fnfVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(fnfVer);
 		changeItem();
 
@@ -123,18 +141,25 @@ class MainMenuState extends MusicBeatState
 		}
 		#end
 
-		FlxG.camera.follow(camFollow, null, 0.15);
-
-		addTouchPad('NONE', 'E');
 	}
 
-	function createMenuItem(name:String, x:Float, y:Float):FlxSprite
+	function fitToScreen(spr:FlxSprite):Void
+	{
+		// scale to cover the whole portrait screen (like CSS background-size: cover)
+		var scale:Float = Math.max(FlxG.width / spr.frameWidth, FlxG.height / spr.frameHeight);
+		spr.scale.set(scale, scale);
+		spr.updateHitbox();
+		spr.screenCenter();
+	}
+
+	function createMenuItem(name:String, x:Float, y:Float, scale:Float = 1):FlxSprite
 	{
 		var menuItem:FlxSprite = new FlxSprite(x, y);
 		menuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_$name');
 		menuItem.animation.addByPrefix('idle', '$name idle', 24, true);
 		menuItem.animation.addByPrefix('selected', '$name selected', 24, true);
 		menuItem.animation.play('idle');
+		menuItem.scale.set(scale, scale);
 		menuItem.updateHitbox();
 		
 		menuItem.antialiasing = ClientPrefs.data.antialiasing;
@@ -145,7 +170,6 @@ class MainMenuState extends MusicBeatState
 
 	var selectedSomethin:Bool = false;
 
-	var timeNotMoving:Float = 0;
 	override function update(elapsed:Float)
 	{
 		if (FlxG.sound.music.volume < 0.8)
@@ -159,73 +183,34 @@ class MainMenuState extends MusicBeatState
 			if (controls.UI_DOWN_P)
 				changeItem(1);
 
-			var allowMouse:Bool = allowMouse;
-			if (allowMouse && ((FlxG.mouse.deltaScreenX != 0 && FlxG.mouse.deltaScreenY != 0) || FlxG.mouse.justPressed)) //FlxG.mouse.deltaScreenX/Y checks is more accurate than FlxG.mouse.justMoved
+			// Touch: tapping an item selects and opens it right away
+			var tapped:Bool = false;
+			if (TouchUtil.justPressed)
 			{
-				allowMouse = false;
-				FlxG.mouse.visible = true;
-				timeNotMoving = 0;
-
-				var selectedItem:FlxSprite;
-				switch(curColumn)
+				if (leftItem != null && TouchUtil.overlaps(leftItem))
 				{
-					case CENTER:
-						selectedItem = menuItems.members[curSelected];
-					case LEFT:
-						selectedItem = leftItem;
-					case RIGHT:
-						selectedItem = rightItem;
+					curColumn = LEFT;
+					tapped = true;
 				}
-
-				if(leftItem != null && FlxG.mouse.overlaps(leftItem))
+				else if (rightItem != null && TouchUtil.overlaps(rightItem))
 				{
-					allowMouse = true;
-					if(selectedItem != leftItem)
-					{
-						curColumn = LEFT;
-						changeItem();
-					}
-				}
-				else if(rightItem != null && FlxG.mouse.overlaps(rightItem))
-				{
-					allowMouse = true;
-					if(selectedItem != rightItem)
-					{
-						curColumn = RIGHT;
-						changeItem();
-					}
+					curColumn = RIGHT;
+					tapped = true;
 				}
 				else
 				{
-					var dist:Float = -1;
-					var distItem:Int = -1;
 					for (i in 0...optionShit.length)
 					{
-						var memb:FlxSprite = menuItems.members[i];
-						if(FlxG.mouse.overlaps(memb))
+						if (TouchUtil.overlaps(menuItems.members[i]))
 						{
-							var distance:Float = Math.sqrt(Math.pow(memb.getGraphicMidpoint().x - FlxG.mouse.screenX, 2) + Math.pow(memb.getGraphicMidpoint().y - FlxG.mouse.screenY, 2));
-							if (dist < 0 || distance < dist)
-							{
-								dist = distance;
-								distItem = i;
-								allowMouse = true;
-							}
+							curColumn = CENTER;
+							curSelected = i;
+							tapped = true;
+							break;
 						}
 					}
-
-					if(distItem != -1 && selectedItem != menuItems.members[distItem])
-					{
-						curColumn = CENTER;
-						curSelected = distItem;
-						changeItem();
-					}
 				}
-			}
-			else
-			{
-				timeNotMoving += elapsed;
-				if(timeNotMoving > 2) FlxG.mouse.visible = false;
+				if (tapped) changeItem();
 			}
 
 			switch(curColumn)
@@ -260,16 +245,14 @@ class MainMenuState extends MusicBeatState
 			if (controls.BACK)
 			{
 				selectedSomethin = true;
-				FlxG.mouse.visible = false;
 				FlxG.sound.play(Paths.sound('cancelMenu'));
 				MusicBeatState.switchState(new TitleState());
 			}
 
-			if (controls.ACCEPT || (FlxG.mouse.overlaps(menuItems, FlxG.camera) && FlxG.mouse.justPressed && allowMouse))
+			if (controls.ACCEPT || tapped)
 			{
 				FlxG.sound.play(Paths.sound('confirmMenu'));
 				selectedSomethin = true;
-				FlxG.mouse.visible = false;
 
 				if (ClientPrefs.data.flashing)
 					FlxFlicker.flicker(magenta, 1.1, 0.15, false);
@@ -340,10 +323,9 @@ class MainMenuState extends MusicBeatState
 					FlxTween.tween(memb, {alpha: 0}, 0.4, {ease: FlxEase.quadOut});
 				}
 			}
-			else if (controls.justPressed('debug_1') || touchPad.buttonE.justPressed)
+			else if (controls.justPressed('debug_1'))
 			{
 				selectedSomethin = true;
-				FlxG.mouse.visible = false;
 				MusicBeatState.switchState(new MasterEditorMenu());
 			}
 		}
@@ -375,6 +357,5 @@ class MainMenuState extends MusicBeatState
 		}
 		selectedItem.animation.play('selected');
 		selectedItem.centerOffsets();
-		camFollow.y = selectedItem.getGraphicMidpoint().y;
 	}
 }
