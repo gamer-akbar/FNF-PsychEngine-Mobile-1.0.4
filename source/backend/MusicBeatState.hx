@@ -1,6 +1,7 @@
 package backend;
 
 import flixel.FlxState;
+import mobile.objects.BackButton;
 import backend.PsychCamera;
 
 class MusicBeatState extends FlxState
@@ -102,6 +103,12 @@ class MusicBeatState extends FlxState
 	{
 		removeTouchPad();
 		removeMobileControls();
+		if (backButtonCam != null)
+		{
+			FlxG.cameras.remove(backButtonCam);
+			backButtonCam = FlxDestroyUtil.destroy(backButtonCam);
+			backButton = null;
+		}
 		
 		super.destroy();
 	}
@@ -113,6 +120,7 @@ class MusicBeatState extends FlxState
 		return getState().variables;
 
 	override function create() {
+		Controls.virtualBack = false;
 		var skip:Bool = FlxTransitionableState.skipNextTransOut;
 		#if MODS_ALLOWED Mods.updatedOnState = false; #end
 
@@ -125,6 +133,23 @@ class MusicBeatState extends FlxState
 		}
 		FlxTransitionableState.skipNextTransOut = false;
 		timePassedOnState = 0;
+	}
+
+	// ---- on-screen back button (top left) ----
+	public var backButton:BackButton;
+	var backButtonCam:FlxCamera;
+
+	public function addBackButton():Void
+	{
+		if (backButton != null) return;
+
+		backButtonCam = new FlxCamera();
+		backButtonCam.bgColor.alpha = 0;
+		FlxG.cameras.add(backButtonCam, false);
+
+		backButton = new BackButton();
+		backButton.cameras = [backButtonCam];
+		add(backButton);
 	}
 
 	public function initPsychCamera():PsychCamera
@@ -140,6 +165,14 @@ class MusicBeatState extends FlxState
 	public static var timePassedOnState:Float = 0;
 	override function update(elapsed:Float)
 	{
+		// tapping the on-screen back button acts like pressing BACK (read by controls.BACK)
+		if (subState == null)
+		{
+			Controls.virtualBack = false;
+			if (backButton != null && TouchUtil.justPressed && TouchUtil.overlaps(backButton.hit, backButtonCam))
+				Controls.virtualBack = true;
+		}
+
 		//everyStep();
 		var oldStep:Int = curStep;
 		timePassedOnState += elapsed;

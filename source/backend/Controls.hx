@@ -86,8 +86,13 @@ class Controls
 	public var keyboardBinds:Map<String, Array<FlxKey>>;
 	public var gamepadBinds:Map<String, Array<FlxGamepadInputID>>;
 	public var mobileBinds:Map<String, Array<MobileInputID>>;
+	// set for one frame by the on-screen back button (mobile.objects.BackButton)
+	public static var virtualBack:Bool = false;
+
 	public function justPressed(key:String)
 	{
+		if (key == 'back' && virtualBack) return true;
+
 		var result:Bool = (FlxG.keys.anyJustPressed(keyboardBinds[key]) == true);
 		if(result) controllerMode = false;
 

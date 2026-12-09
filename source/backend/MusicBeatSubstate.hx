@@ -1,6 +1,7 @@
 package backend;
 
 import flixel.FlxSubState;
+import mobile.objects.BackButton;
 
 class MusicBeatSubstate extends FlxSubState
 {
@@ -33,6 +34,23 @@ class MusicBeatSubstate extends FlxSubState
 	public var touchPadCam:FlxCamera;
 	public var mobileControls:IMobileControls;
 	public var mobileControlsCam:FlxCamera;
+
+	// ---- on-screen back button (top left) ----
+	public var backButton:BackButton;
+	var backButtonCam:FlxCamera;
+
+	public function addBackButton():Void
+	{
+		if (backButton != null) return;
+
+		backButtonCam = new FlxCamera();
+		backButtonCam.bgColor.alpha = 0;
+		FlxG.cameras.add(backButtonCam, false);
+
+		backButton = new BackButton();
+		backButton.cameras = [backButtonCam];
+		add(backButton);
+	}
 
 	public function addTouchPad(DPad:String, Action:String)
 	{
@@ -111,14 +129,25 @@ class MusicBeatSubstate extends FlxSubState
 	override function destroy()
 	{
 		controls.isInSubstate = false;
+		Controls.virtualBack = false;
 		removeTouchPad();
 		removeMobileControls();
+		if (backButtonCam != null)
+		{
+			FlxG.cameras.remove(backButtonCam);
+			backButtonCam = FlxDestroyUtil.destroy(backButtonCam);
+			backButton = null;
+		}
 		
 		super.destroy();
 	}
 
 	override function update(elapsed:Float)
 	{
+		Controls.virtualBack = false;
+		if (backButton != null && TouchUtil.justPressed && TouchUtil.overlaps(backButton.hit, backButtonCam))
+			Controls.virtualBack = true;
+
 		//everyStep();
 		if(!persistentUpdate) MusicBeatState.timePassedOnState += elapsed;
 		var oldStep:Int = curStep;
