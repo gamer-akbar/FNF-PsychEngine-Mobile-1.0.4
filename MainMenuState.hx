@@ -69,29 +69,54 @@ class MainMenuState extends MusicBeatState
 		menuItems = new FlxTypedGroup<FlxSprite>();
 		add(menuItems);
 
-		// Portrait layout: main items stacked vertically in the middle, small icons at the bottom
-		var spacing:Float = 165;
-		var startY:Float = 300 + (4 - optionShit.length) * (spacing / 2); // keeps the stack centered for != 4 items
+		// Visible area of the screen in game coordinates. The scale mode zooms the game to cover the
+		// whole screen, so on screens taller/narrower than 9:16 the edges get cropped. Everything is
+		// laid out inside this visible area and centered on the screen.
+		var screenRatio:Float = FlxG.stage.stageWidth / FlxG.stage.stageHeight;
+		var visW:Float = Math.min(FlxG.width, FlxG.height * screenRatio);
+		var visH:Float = Math.min(FlxG.height, FlxG.width / screenRatio);
+		var visLeft:Float = (FlxG.width - visW) / 2;
+		var visTop:Float = (FlxG.height - visH) / 2;
+
+		// shrink the menu a bit if the visible area is too small for it
+		var fit:Float = Math.min(1, Math.min((visW * 0.92) / 615, visH / 1050));
+		var spacing:Float = 165 * fit;
+		var itemH:Float = 122 * fit;
+		var iconH:Float = 190 * fit;
+		var gap:Float = 70 * fit; // space between the main items and the icon row
+
+		// one centered column: main items on top, achievements + options row at the bottom
+		var stackH:Float = ((optionShit.length - 1) * spacing) + itemH + gap + iconH;
+		var startY:Float = visTop + (visH - stackH) / 2;
+		var centerX:Float = FlxG.width / 2;
+
 		for (num => option in optionShit)
 		{
-			var item:FlxSprite = createMenuItem(option, 0, startY + (num * spacing));
-			item.screenCenter(X);
+			var item:FlxSprite = createMenuItem(option, 0, startY + (num * spacing), fit);
+			item.x = centerX - item.width / 2;
 		}
 
-		var bottomY:Float = FlxG.height - 300;
+		var iconY:Float = startY + ((optionShit.length - 1) * spacing) + itemH + gap;
+		var iconGap:Float = 60 * fit;
 		if (leftOption != null)
-			leftItem = createMenuItem(leftOption, 70, bottomY);
+			leftItem = createMenuItem(leftOption, 0, iconY, fit);
 		if (rightOption != null)
+			rightItem = createMenuItem(rightOption, 0, iconY, fit);
+		if (leftItem != null && rightItem != null)
 		{
-			rightItem = createMenuItem(rightOption, FlxG.width - 70, bottomY);
-			rightItem.x -= rightItem.width;
+			leftItem.x = centerX - iconGap / 2 - leftItem.width;
+			rightItem.x = centerX + iconGap / 2;
 		}
+		else if (leftItem != null)
+			leftItem.x = centerX - leftItem.width / 2;
+		else if (rightItem != null)
+			rightItem.x = centerX - rightItem.width / 2;
 
-		var psychVer:FlxText = new FlxText(0, FlxG.height - 60, FlxG.width, "Psych Engine v" + psychEngineVersion, 12);
+		var psychVer:FlxText = new FlxText(0, visTop + visH - 60, FlxG.width, "Psych Engine v" + psychEngineVersion, 12);
 		psychVer.scrollFactor.set();
 		psychVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(psychVer);
-		var fnfVer:FlxText = new FlxText(0, FlxG.height - 36, FlxG.width, "Friday Night Funkin' v" + Application.current.meta.get('version'), 12);
+		var fnfVer:FlxText = new FlxText(0, visTop + visH - 36, FlxG.width, "Friday Night Funkin' v" + Application.current.meta.get('version'), 12);
 		fnfVer.scrollFactor.set();
 		fnfVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(fnfVer);
@@ -127,13 +152,14 @@ class MainMenuState extends MusicBeatState
 		spr.screenCenter();
 	}
 
-	function createMenuItem(name:String, x:Float, y:Float):FlxSprite
+	function createMenuItem(name:String, x:Float, y:Float, scale:Float = 1):FlxSprite
 	{
 		var menuItem:FlxSprite = new FlxSprite(x, y);
 		menuItem.frames = Paths.getSparrowAtlas('mainmenu/menu_$name');
 		menuItem.animation.addByPrefix('idle', '$name idle', 24, true);
 		menuItem.animation.addByPrefix('selected', '$name selected', 24, true);
 		menuItem.animation.play('idle');
+		menuItem.scale.set(scale, scale);
 		menuItem.updateHitbox();
 		
 		menuItem.antialiasing = ClientPrefs.data.antialiasing;
