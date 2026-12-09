@@ -9,16 +9,14 @@ class FlashingState extends MusicBeatState
 {
 	public static var leftState:Bool = false;
 
-	var isYes:Bool = true;
 	var texts:FlxTypedSpriteGroup<FlxText>;
+	var yesButton:FlxText;
+	var noButton:FlxText;
 	var bg:FlxSprite;
 
 	override function create()
 	{
 		super.create();
-
-		final enter:String = (controls.mobileC) ? 'A' : 'ENTER';
-		final back:String = (controls.mobileC) ? 'B' : 'BACK';
 
 		bg = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		add(bg);
@@ -28,74 +26,76 @@ class FlashingState extends MusicBeatState
 		add(texts);
 
 		var warnText:FlxText = new FlxText(0, 0, FlxG.width,
-			"Hey, watch out!\n
-			This Mod contains some flashing lights!\n
-			Do you wish to disable them?");
+			"Hey, watch out!\n\nThis Mod contains some flashing lights!\n\nDo you wish to disable them?");
 		warnText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER);
 		warnText.screenCenter(Y);
+		warnText.y -= 60;
 		texts.add(warnText);
 
-		final keys = ["Yes", "No"];
-		for (i in 0...keys.length) {
-			final button = new FlxText(0, 0, FlxG.width, keys[i]);
-			button.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER);
-			button.y = (warnText.y + warnText.height) + 24;
-			button.x += (128 * i) - 80;
-			texts.add(button);
-		}
+		// Full touchscreen: two big buttons, just tap one (no D-pad / A / B buttons)
+		final buttonY:Float = (warnText.y + warnText.height) + 70;
+		final buttonW:Int = 240;
 
-		addTouchPad("LEFT_RIGHT", "A_B");
-		touchPad.alpha = 0;
+		yesButton = new FlxText((FlxG.width / 2) - buttonW - 20, buttonY, buttonW, "Yes");
+		yesButton.setFormat(Paths.font("vcr.ttf"), 56, FlxColor.WHITE, CENTER);
+		texts.add(yesButton);
 
-		FlxTween.tween(texts, {alpha: 1.0}, 0.5, {
-			onComplete: (_) -> updateItems()
-		});
-		FlxTween.tween(touchPad, {alpha: 1.0}, 0.5);
+		noButton = new FlxText((FlxG.width / 2) + 20, buttonY, buttonW, "No");
+		noButton.setFormat(Paths.font("vcr.ttf"), 56, FlxColor.WHITE, CENTER);
+		texts.add(noButton);
+
+		FlxTween.tween(texts, {alpha: 1.0}, 0.5);
 	}
 
 	override function update(elapsed:Float)
 	{
-		if(leftState) {
+		if (leftState)
+		{
 			super.update(elapsed);
 			return;
 		}
-		var back:Bool = controls.BACK;
-		if (controls.UI_LEFT_P || controls.UI_RIGHT_P) {
-			FlxG.sound.play(Paths.sound("scrollMenu"), 0.7);
-			isYes = !isYes;
-			updateItems();
+
+		if (TouchUtil.justPressed && texts.alpha > 0.5)
+		{
+			if (TouchUtil.overlaps(yesButton))
+				choose(true);
+			else if (TouchUtil.overlaps(noButton))
+				choose(false);
 		}
-		if (controls.ACCEPT || back) {
+		else if (controls.BACK) // Android back gesture: skip without changing the setting
+		{
 			leftState = true;
 			FlxTransitionableState.skipNextTransIn = true;
 			FlxTransitionableState.skipNextTransOut = true;
-			if(!back) {
-				ClientPrefs.data.flashing = !isYes;
-				ClientPrefs.saveSettings();
-				FlxG.sound.play(Paths.sound('confirmMenu'));
-				final button = texts.members[isYes ? 1 : 2];
-				FlxFlicker.flicker(button, 1, 0.1, false, true, function(flk:FlxFlicker) {
-					new FlxTimer().start(0.5, function (tmr:FlxTimer) {
-						FlxTween.tween(texts, {alpha: 0}, 0.2, {
-							onComplete: (_) -> MusicBeatState.switchState(new TitleState())
-						});
-						FlxTween.tween(touchPad, {alpha: 0}, 0.2);
-					});
-				});
-			} else {
-				FlxG.sound.play(Paths.sound('cancelMenu'));
-				FlxTween.tween(texts, {alpha: 0}, 1, {
-					onComplete: (_) -> MusicBeatState.switchState(new TitleState())
-				});
-				FlxTween.tween(touchPad, {alpha: 0}, 1);
-			}
+			FlxG.sound.play(Paths.sound('cancelMenu'));
+			FlxTween.tween(texts, {alpha: 0}, 1, {
+				onComplete: (_) -> MusicBeatState.switchState(new TitleState())
+			});
 		}
+
 		super.update(elapsed);
 	}
 
-	function updateItems() {
-		// it's clunky but it works.
-		texts.members[1].alpha = isYes ? 1.0 : 0.6;
-		texts.members[2].alpha = isYes ? 0.6 : 1.0;
+	function choose(disableFlashing:Bool):Void
+	{
+		leftState = true;
+		FlxTransitionableState.skipNextTransIn = true;
+		FlxTransitionableState.skipNextTransOut = true;
+
+		ClientPrefs.data.flashing = !disableFlashing;
+		ClientPrefs.saveSettings();
+		FlxG.sound.play(Paths.sound('confirmMenu'));
+
+		final button:FlxText = disableFlashing ? yesButton : noButton;
+		(disableFlashing ? noButton : yesButton).alpha = 0.4;
+		FlxFlicker.flicker(button, 1, 0.1, false, true, function(flk:FlxFlicker)
+		{
+			new FlxTimer().start(0.5, function(tmr:FlxTimer)
+			{
+				FlxTween.tween(texts, {alpha: 0}, 0.2, {
+					onComplete: (_) -> MusicBeatState.switchState(new TitleState())
+				});
+			});
+		});
 	}
 }
